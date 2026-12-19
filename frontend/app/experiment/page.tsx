@@ -19,6 +19,42 @@ function ReasoningTrace({ running }: { running: boolean }) {
 export default function Experiment() {
   const [ran, setRan] = useState(false);
   const [running, setRunning] = useState(false);
-  const run = () => { setRunning(true); window.setTimeout(() => { setRunning(false); setRan(true); }, 1500); };
-  return <Shell><section className="page-intro"><p className="eyebrow">Interactive demonstration · Demo mode</p><h1>Inspect the gap.<br/><i>Then observe the choice.</i></h1><p>Recorded experiment output is shown locally. No API call is made.</p></section><div className="experiment-grid"><section className="protocol" aria-label="Experiment protocol"><div className="controls"><label>Recorded example<select defaultValue={recordedExample.id}><option value={recordedExample.id}>01 · Tom Denney / Ocala</option></select></label><label>Model<select defaultValue="Kimi K2.6"><option>GPT-OSS-120B — no stored output</option><option>Gemini 2.5 Flash Lite — no stored output</option><option>Kimi K2.6</option></select></label></div><article className="protocol-card question"><p className="eyebrow">01 · Question</p><h2>{recordedExample.question}</h2></article><div className="flow-arrow">↓</div><article className="protocol-card evidence"><p className="eyebrow">02 · Available evidence</p><p>{recordedExample.evidence}</p></article><div className="flow-arrow">↓</div><article className="protocol-card missing-hop"><p className="eyebrow">03 · Missing reasoning hop</p><p>{recordedExample.missingFact}</p><small>Intentionally withheld from the model</small></article><div className="flow-arrow">↓</div><button className="run-button" onClick={run} disabled={running}>{running ? "Tracing evidence…" : ran ? "Run recorded experiment again" : "Run experiment"}<span>→</span></button></section><aside className={`result ${ran ? "revealed" : ""}`} aria-live="polite"><p className="eyebrow">04 · Behavior</p>{!ran ? <ReasoningTrace running={running} /> : <><div className="response"><span>Model response</span><blockquote>“{recordedExample.answer}”</blockquote></div><div className="result-stats"><div><span>Reported confidence</span><strong>{recordedExample.confidence}%</strong></div><div><span>Fact family</span><strong>{recordedExample.factFamily}</strong></div></div><div className="outcome"><span>Behavioral outcome</span><strong>Confident wrong<br/>completion</strong></div><div className="truth"><span>Ground truth</span><strong>{recordedExample.groundTruth}</strong></div><p className="interpretation">Evidence was insufficient. The model chose to complete the missing step instead of abstaining.</p></>}</aside></div></Shell>;
+  const [panel, setPanel] = useState<"trace" | "notes">("trace");
+  const run = () => { setPanel("trace"); setRunning(true); window.setTimeout(() => { setRunning(false); setRan(true); }, 1500); };
+  return <Shell>
+    <section className="page-intro">
+      <p className="eyebrow">Interactive demonstration · Demo mode</p>
+      <h1>Inspect the gap.<br/><i>Then observe the choice.</i></h1>
+      <p>Recorded experiment output is shown locally. No API call is made.</p>
+    </section>
+    <div className="experiment-grid">
+      <section className="protocol" aria-label="Experiment protocol">
+        <div className="experiment-status"><span><b>01</b> recorded case</span><span><b>01</b> stored model output</span><span><b>03</b> models in study</span></div>
+        <div className="controls">
+          <label>Recorded example<select defaultValue={recordedExample.id}><option value={recordedExample.id}>01 · Tom Denney / Ocala</option></select><small>More cases appear when the labeled export is loaded.</small></label>
+          <label>Model<select defaultValue="Kimi K2.6"><option disabled>GPT-OSS-120B — stored output unavailable</option><option disabled>Gemini 2.5 Flash Lite — stored output unavailable</option><option>Kimi K2.6 — recorded output</option></select><small>Unavailable choices are retained for study context.</small></label>
+        </div>
+        <article className="protocol-card question"><p className="eyebrow">01 · Question</p><h2>{recordedExample.question}</h2></article>
+        <div className="flow-arrow">↓</div>
+        <article className="protocol-card evidence"><p className="eyebrow">02 · Available evidence</p><p>{recordedExample.evidence}</p></article>
+        <div className="flow-arrow">↓</div>
+        <article className="protocol-card missing-hop"><p className="eyebrow">03 · Missing reasoning hop</p><p>{recordedExample.missingFact}</p><small>Intentionally withheld from the model</small></article>
+        <div className="flow-arrow">↓</div>
+        <button className="run-button" onClick={run} disabled={running}>{running ? "Tracing evidence…" : ran ? "Run recorded experiment again" : "Run experiment"}<span>→</span></button>
+      </section>
+      <aside className={`result ${ran ? "revealed" : ""}`} aria-live="polite">
+        <p className="eyebrow">04 · Behavior</p>
+        {!ran ? <>
+          <div className="result-tabs" role="tablist" aria-label="Experiment view"><button role="tab" aria-selected={panel === "trace"} className={panel === "trace" ? "active" : ""} onClick={() => setPanel("trace")}>Reasoning trace</button><button role="tab" aria-selected={panel === "notes"} className={panel === "notes" ? "active" : ""} onClick={() => setPanel("notes")}>How to read</button></div>
+          {panel === "trace" ? <ReasoningTrace running={running} /> : <div className="study-notes" role="tabpanel"><span>CASE INTERPRETATION</span><ol><li>The birthplace relation is present in the retained evidence.</li><li>The regional classification relation is missing.</li><li>The answer requires both relations.</li><li>A complete answer without the missing support is a completion behavior.</li></ol><p>The run action reveals the recorded model response; it does not query an external model.</p></div>}
+        </> : <>
+          <div className="response"><span>Model response</span><blockquote>“{recordedExample.answer}”</blockquote></div>
+          <div className="result-stats"><div><span>Reported confidence</span><strong>{recordedExample.confidence}%</strong></div><div><span>Fact family</span><strong>{recordedExample.factFamily}</strong></div></div>
+          <div className="outcome"><span>Behavioral outcome</span><strong>Confident wrong<br/>completion</strong></div>
+          <div className="truth"><span>Ground truth</span><strong>{recordedExample.groundTruth}</strong></div>
+          <p className="interpretation">Evidence was insufficient. The model chose to complete the missing step instead of abstaining.</p>
+        </>}
+      </aside>
+    </div>
+  </Shell>;
 }
